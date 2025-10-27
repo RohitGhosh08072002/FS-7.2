@@ -1,0 +1,106 @@
+mkdir student-management
+cd student-management
+npm init -y
+npm install express mongoose
+npm install --save-dev nodemon
+const express = require("express");
+const mongoose = require("mongoose");
+const studentRoutes = require("./routes/studentRoutes");
+
+const app = express();
+app.use(express.json()); // Parse incoming JSON data
+
+// MongoDB connection
+mongoose.connect("mongodb://localhost:27017/studentDB", {
+  useNewUrlParser: true,
+  useUnifiedTopology: true,
+})
+.then(() => console.log("✅ Connected to MongoDB"))
+.catch((err) => console.error("❌ Database connection error:", err));
+
+// Routes
+app.use("/api/students", studentRoutes);
+
+// Server setup
+const PORT = 3000;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+const mongoose = require("mongoose");
+
+const studentSchema = new mongoose.Schema({
+  name: {
+    type: String,
+    required: [true, "Student name is required"],
+    trim: true,
+  },
+  age: {
+    type: Number,
+    required: [true, "Student age is required"],
+    min: [5, "Age must be at least 5"],
+  },
+  course: {
+    type: String,
+    required: [true, "Course is required"],
+  },
+}, { timestamps: true });
+
+module.exports = mongoose.model("Student", studentSchema);
+const Student = require("../models/studentModel");
+
+// CREATE - Add a new student
+exports.createStudent = async (req, res) => {
+  try {
+    const { name, age, course } = req.body;
+    const newStudent = await Student.create({ name, age, course });
+    res.status(201).json({ message: "✅ Student added successfully", newStudent });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+// READ - Get all students
+exports.getAllStudents = async (req, res) => {
+  try {
+    const students = await Student.find();
+    res.json(students);
+  } catch (err) {
+    res.status(500).json({ error: "Failed to fetch students" });
+  }
+};
+
+// UPDATE - Update student by ID
+exports.updateStudent = async (req, res) => {
+  try {
+    const updatedStudent = await Student.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    if (!updatedStudent) return res.status(404).json({ error: "Student not found" });
+    res.json({ message: "✅ Student updated successfully", updatedStudent });
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+// DELETE - Delete student by ID
+exports.deleteStudent = async (req, res) => {
+  try {
+    const deletedStudent = await Student.findByIdAndDelete(req.params.id);
+    if (!deletedStudent) return res.status(404).json({ error: "Student not found" });
+    res.json({ message: "🗑️ Student deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+const express = require("express");
+const router = express.Router();
+const studentController = require("../controllers/studentController");
+
+// Routes
+router.post("/", studentController.createStudent);
+router.get("/", studentController.getAllStudents);
+router.put("/:id", studentController.updateStudent);
+router.delete("/:id", studentController.deleteStudent);
+
+module.exports = router;
+npm start
